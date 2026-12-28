@@ -128,4 +128,19 @@ s = rd('flutter/lib/desktop/pages/desktop_setting_page.dart')
 s = s.replace("launchUrlString('https://rustdesk.com/privacy.html');", "launchUrlString('%s');" % REPO)
 s = s.replace("launchUrlString('https://rustdesk.com');", "launchUrlString('%s');" % REPO)
 wr('flutter/lib/desktop/pages/desktop_setting_page.dart', s)
+
+# ٥) ويندوز: اختصار سطح المكتب وقائمة ابدأ واسم البرنامج في «التطبيقات المثبتة» بالعربية
+AR_NAME = 'منيب للتحكم عن بعد'
+def soft(s, a, b, what):
+    if a not in s: print('::warning::lang_patch: not found (windows) ' + what); return s
+    return s.replace(a, b)
+wp = 'src/platform/windows.rs'
+if os.path.exists(os.path.join(R, wp)):
+    s = rd(wp)
+    s = soft(s, '"copy /Y \\"{}\\\\{}.lnk\\" \\"%PUBLIC%\\\\Desktop\\\\\\""', '"copy /Y \\"{}\\\\{}.lnk\\" \\"%PUBLIC%\\\\Desktop\\\\' + AR_NAME + '.lnk\\""', 'desktop shortcut')
+    s = soft(s, 'copy /Y \\"{tmp_path}\\\\{app_name}.lnk\\" \\"{start_menu}\\\\\\"', 'copy /Y \\"{tmp_path}\\\\{app_name}.lnk\\" \\"{start_menu}\\\\' + AR_NAME + '.lnk\\"', 'start menu shortcut')
+    s = soft(s, 'reg add {subkey} /f /v DisplayName /t REG_SZ /d \\"{app_name}\\"', 'reg add {subkey} /f /v DisplayName /t REG_SZ /d \\"' + AR_NAME + '\\"', 'DisplayName')
+    s = soft(s, '    if exist \\"%PUBLIC%\\\\Desktop\\\\{app_name}.lnk\\" del /f /q \\"%PUBLIC%\\\\Desktop\\\\{app_name}.lnk\\"',
+             '    if exist \\"%PUBLIC%\\\\Desktop\\\\{app_name}.lnk\\" del /f /q \\"%PUBLIC%\\\\Desktop\\\\{app_name}.lnk\\"\n    chcp 65001\n    if exist \\"%PUBLIC%\\\\Desktop\\\\' + AR_NAME + '.lnk\\" del /f /q \\"%PUBLIC%\\\\Desktop\\\\' + AR_NAME + '.lnk\\"', 'uninstall desktop')
+    wr(wp, s)
 print('lang patch done')
