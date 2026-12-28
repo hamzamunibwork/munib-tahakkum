@@ -143,4 +143,63 @@ if os.path.exists(os.path.join(R, wp)):
     s = soft(s, '    if exist \\"%PUBLIC%\\\\Desktop\\\\{app_name}.lnk\\" del /f /q \\"%PUBLIC%\\\\Desktop\\\\{app_name}.lnk\\"',
              '    if exist \\"%PUBLIC%\\\\Desktop\\\\{app_name}.lnk\\" del /f /q \\"%PUBLIC%\\\\Desktop\\\\{app_name}.lnk\\"\n    chcp 65001\n    if exist \\"%PUBLIC%\\\\Desktop\\\\' + AR_NAME + '.lnk\\" del /f /q \\"%PUBLIC%\\\\Desktop\\\\' + AR_NAME + '.lnk\\"', 'uninstall desktop')
     wr(wp, s)
+
+# ٦) رقم الجهاز يُعرض دائمًا من اليسار إلى اليمين (كان يظهر مقلوب المجموعات في الواجهة العربية)
+def softf(path, a, b, what):
+    if not os.path.exists(os.path.join(R, path)): print('::warning::missing ' + path); return
+    t = rd(path)
+    if a not in t: print('::warning::lang_patch: not found (ltr) ' + what); return
+    wr(path, t.replace(a, b, 1))
+softf('flutter/lib/mobile/pages/server_page.dart', "              Text(\n                model.serverId.value.text,\n", "              Text(\n                model.serverId.value.text,\n                textDirection: TextDirection.ltr,\n", 'mobile id')
+softf('flutter/lib/desktop/pages/desktop_home_page.dart', "                        controller: model.serverId,\n                        readOnly: true,\n", "                        controller: model.serverId,\n                        readOnly: true,\n                        textDirection: TextDirection.ltr,\n", 'desktop id')
+softf('flutter/lib/desktop/pages/connection_page.dart', "                    return Obx(() => TextField(\n                          autocorrect: false,\n", "                    return Obx(() => TextField(\n                          textDirection: TextDirection.ltr,\n                          autocorrect: false,\n", 'desktop remote id field')
+# ٧) خدمة الإدخال في أندرويد بالعربية
+softf('flutter/android/app/src/main/AndroidManifest.xml', 'android:label="RustDesk Input"', 'android:label="منيب للتحكم عن بعد - الإدخال"', 'input label')
+mp = 'flutter/android/app/src/main/res/values/strings.xml'
+if os.path.exists(os.path.join(R, mp)):
+    t = rd(mp)
+    t = re.sub(r'(<string name="accessibility_service_description">)[^<]*(</string>)', r'\g<1>يسمح للأجهزة الأخرى بالتحكم في هاتفك باللمس الافتراضي حين تكون مشاركة الشاشة في «منيب للتحكم عن بعد» قائمة\g<2>', t)
+    wr(mp, t)
+
+# ٨) بطاقة «ساعدني» في صفحة مشاركة الشاشة (أندرويد) وترجماتها
+HELP = {
+ 'munib_help_title': ('تحتاج مساعدة؟', 'مرستې ته اړتیا لرئ؟', 'به کمک نیاز دارید؟', 'Need help?'),
+ 'munib_help_start': ('١- اضغط هنا للبدء', '١- د پیل لپاره دلته کېکاږئ', '۱- برای شروع اینجا را بزنید', '1- Tap here to start'),
+ 'munib_help_input': ('٢- اسمح بالتحكم في هاتفك', '٢- د تلیفون د کنټرول اجازه ورکړئ', '۲- اجازهٔ کنترول تلفن را بدهید', '2- Allow control of your phone'),
+ 'munib_help_send': ('أرسل رقمي إلى من يساعدني', 'زما شمېره مرستندوي ته ولېږه', 'شماره‌ام را به کمک‌کننده بفرست', 'Send my ID to my helper'),
+ 'munib_help_msg': ('السلام عليكم، أرجو مساعدتي في «منيب للتحكم عن بعد»:', 'السلام علیکم، په «منیب د لرې کنټرول» کې راسره مرسته وکړئ:', 'السلام علیکم، لطفاً در «منیب برای کنترول از دور» کمکم کنید:', 'Assalamu alaikum, please help me in Munib Remote:'),
+ 'munib_help_ready': ('جاهز. أرسل رقمك، ثم انتظر حتى يتصل بك ووافق عليه.', 'چمتو دی. خپله شمېره ولېږئ، بیا انتظار وکړئ تر څو درسره وصل شي او ومنئ یې.', 'آماده است. شماره‌تان را بفرستید، سپس منتظر بمانید تا وصل شود و آن را بپذیرید.', 'Ready. Send your ID, then wait for the connection and accept it.'),
+ 'munib_help_ready_view': ('جاهز للمشاهدة. للتحكم في هاتفك اضغط الزر الذهبي أولًا.', 'د کتلو لپاره چمتو دی. د کنټرول لپاره لومړی زېړه تڼۍ کېکاږئ.', 'برای دیدن آماده است. برای کنترول، اول دکمهٔ طلایی را بزنید.', 'Ready to view. To allow control, tap the gold button first.'),
+}
+for col, code in ((0, 'ar'), (1, 'ps'), (2, 'fa'), (3, 'en')):
+    lp = 'src/lang/%s.rs' % code
+    if not os.path.exists(os.path.join(R, lp)): continue
+    t = rd(lp)
+    extra = ''.join('        ("%s", "%s"),\n' % (k, esc(v[col])) for k, v in HELP.items() if '("%s"' % k not in t)
+    i = t.rfind('].iter()')
+    if i > 0 and extra: t = t[:i] + extra + '    ' + t[i:]
+    wr(lp, t)
+sp = 'flutter/lib/mobile/pages/server_page.dart'
+if os.path.exists(os.path.join(R, sp)):
+    t = rd(sp)
+    if 'MunibHelpCard' not in t:
+        t = t.replace("import 'dart:async';\n", "import 'dart:async';\nimport 'package:url_launcher/url_launcher.dart';\n", 1)
+        a = "                      children: [\n                        buildPresetPasswordWarningMobile(),\n"
+        if a in t:
+            t = t.replace(a, "                      children: [\n                        const MunibHelpCard(),\n                        buildPresetPasswordWarningMobile(),\n", 1)
+            t += open(os.path.join(H, 'help_card.dart'), encoding='utf-8').read()
+        else:
+            print('::warning::lang_patch: help card anchor not found')
+    wr(sp, t)
+
+# ٩) أندرويد يفتح مباشرة على صفحة «مشاركة الشاشة» التي فيها بطاقة «ساعدني»
+hp = 'flutter/lib/mobile/pages/home_page.dart'
+if os.path.exists(os.path.join(R, hp)):
+    t = rd(hp)
+    a = "      _pages.addAll([ChatPage(type: ChatPageType.mobileMain), ServerPage()]);\n"
+    if a in t and 'munibStartOnShare' not in t:
+        t = t.replace(a, a + "      if (!munibStartOnShare) { munibStartOnShare = true; _selectedIndex = _pages.length - 1; }\n", 1)
+        t += "\n// منيب: الفتح أول مرة على صفحة مشاركة الشاشة\nbool munibStartOnShare = false;\n"
+        wr(hp, t)
+    else: print('::warning::lang_patch: home page anchor not found')
 print('lang patch done')
