@@ -27,11 +27,25 @@ FIX_AR = {'Home': 'الرئيسية', 'Connection Error': 'خطأ في الات�
   'One-Finger Tap': 'لمسة بإصبع واحد', 'Three-Finger vertically': 'ثلاث أصابع عموديًّا', 'Confirm before closing multiple tabs': 'التأكيد قبل إغلاق عدة ألسنة',
   'Local keyboard type': 'نوع لوحة المفاتيح المحلية', 'Select local keyboard type': 'اختر نوع لوحة المفاتيح المحلية', 'Insert Ctrl + Alt + Del': 'إرسال Ctrl + Alt + Del',
   'Dismiss': 'تجاهل', 'Enable remote restart': 'تفعيل إعادة التشغيل عن بعد', 'Slogan_tip': 'صُنع بإتقان ليخدم الإخوة!', 'Home Page': 'الرئيسية'}
+AR_WORDS = [('الاعدادات','الإعدادات'),('اعدادات','إعدادات'),('الاذونات','الأذونات'),('اذونات','أذونات'),('الاذن','الإذن'),('اذن','إذن'),
+  ('لقط الشاشة','التقاط الشاشة'),('لقط الصوت','التقاط الصوت'),('لقط','التقاط'),('الادخال','الإدخال'),('ادخال','إدخال'),('اخفاء','إخفاء'),('اضافة','إضافة'),
+  ('انشاء','إنشاء'),('اعادة','إعادة'),('ايقاف','إيقاف'),('الغاء','إلغاء'),('اظهار','إظهار'),('الامان','الأمان'),('امان','أمان'),('الاصلي','الأصلي'),
+  ('للاسف','للأسف'),('الاجمالي','الإجمالي'),('اخرى','أخرى'),('انت','أنت'),('اذا','إذا'),('او','أو'),('الى','إلى'),('ارسال','إرسال'),('ازالة','إزالة'),
+  ('اسأل','اسأل'),('الاتصالات','الاتصالات'),('الحاسب','الحاسوب'),('ابق','أبقِ'),('مشغولة','مضاءة'),('فعل','فعّل'),('اكتشاف','اكتشاف'),('اعلى','أعلى'),
+  ('الاجهزة','الأجهزة'),('اجهزة','أجهزة'),('الادوات','الأدوات'),('ادوات','أدوات'),('الاقران','الأقران'),('الاصابع','الأصابع'),('اصابع','أصابع'),('اصبع','إصبع'),
+  ('الاكمال','الإكمال'),('اختيار','اختيار'),('اسفل','أسفل'),('اقل','أقل'),('اكثر','أكثر'),('الافتراضي','الافتراضي'),('الاقتراضي','الافتراضي'),('اصلحه','أصلحه'),
+  ('الارتقاء','رفع الصلاحية'),('ارتقاء','رفع الصلاحية'),('تنويل','تنزيل'),('توع','نوع'),('الملحية','المحلية'),('اعداة','إعادة'),('ملئ','ملء'),('السنة عديدة','ألسنة عديدة')]
+AR_RE = re.compile(r'(?<![\u0600-\u06FF])(' + '|'.join(re.escape(a) for a, b in sorted(AR_WORDS, key=lambda x: -len(x[0]))) + r')(?![\u0600-\u06FF])')
+AR_MAP = dict(AR_WORDS)
+def ar_spell(v):
+    v = AR_RE.sub(lambda m: AR_MAP[m.group(1)], v)
+    return re.sub(r'(?<![\u0600-\u06FF])(و|ف|ب|ل)(اعدادات|اذونات|ادخال|اخفاء|اضافة|انشاء|اعادة|ايقاف|الغاء|اظهار)(?![\u0600-\u06FF])', lambda m: m.group(1) + AR_MAP[m.group(2)], v)
 for code in ('ar', 'fa'):
     p = 'src/lang/%s.rs' % code; s = rd(p)
     def f(m):
         k, v = m.group(1), m.group(2)
         if code == 'ar' and k in FIX_AR: v = esc(FIX_AR[k])
+        if code == 'ar': v = ar_spell(v)
         if 'Server Pro' not in v and k != 'powered_by_me' and 'Powered by' not in k:
             v = v.replace('RustDesk', NAME[code])
         return '("%s", "%s")' % (k, v)
@@ -74,4 +88,44 @@ s = rd('flutter/lib/main.dart')
 n = s.count('supportedLocales: supportedLocales,')
 s = s.replace('supportedLocales: supportedLocales,', 'supportedLocales: supportedLocales,\n          locale: munibLocale(),')
 wr('flutter/lib/main.dart', s); print('main.dart locales', n)
+
+DISPLAY = """
+// منيب: اسم التطبيق الظاهر بلغة الواجهة
+String munibDisplayName() {
+  var l = '';
+  try {
+    l = bind.mainGetLocalOption(key: kCommConfKeyLang);
+  } catch (_) {}
+  if (l.isEmpty || l == 'default') l = 'ar';
+  switch (l) {
+    case 'ar':
+      return 'منيب للتحكم عن بعد';
+    case 'ps':
+      return 'منیب د لرې کنټرول';
+    case 'fa':
+      return 'منیب برای کنترول از دور';
+  }
+  return 'Munib Remote';
+}
+"""
+s = rd('flutter/lib/common.dart') + DISPLAY
+# (عنوان النافذة الداخلي لا يُغيَّر لأن البرنامج يبحث عن نوافذه به)
+wr('flutter/lib/common.dart', s)
+s = rd('flutter/lib/mobile/pages/home_page.dart')
+s = must(s, 'return Text(bind.mainGetAppNameSync());', 'return Text(munibDisplayName());', 'home title')
+wr('flutter/lib/mobile/pages/home_page.dart', s)
+s = rd('flutter/lib/main.dart')
+s = must(s, "              : bind.mainGetAppNameSync(),", "              : munibDisplayName(),", 'main title')
+wr('flutter/lib/main.dart', s)
+REPO = 'https://github.com/hamzamunibwork/munib-tahakkum'
+s = rd('flutter/lib/mobile/pages/settings_page.dart')
+s = s.replace("const url = 'https://rustdesk.com/';", "const url = '%s';" % REPO)
+s = s.replace("launchUrlString('https://rustdesk.com/privacy.html')", "launchUrlString('%s')" % REPO)
+n = s.count("Text('rustdesk.com',")
+s = s.replace("Text('rustdesk.com',", "Text('عبد الحسيب منيب الأفغاني',")
+wr('flutter/lib/mobile/pages/settings_page.dart', s); print('mobile about', n)
+s = rd('flutter/lib/desktop/pages/desktop_setting_page.dart')
+s = s.replace("launchUrlString('https://rustdesk.com/privacy.html');", "launchUrlString('%s');" % REPO)
+s = s.replace("launchUrlString('https://rustdesk.com');", "launchUrlString('%s');" % REPO)
+wr('flutter/lib/desktop/pages/desktop_setting_page.dart', s)
 print('lang patch done')
