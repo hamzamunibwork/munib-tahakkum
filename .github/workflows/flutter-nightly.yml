@@ -1,13 +1,14 @@
 name: Flutter Nightly Build
 
+# منيب: التشغيل باليد فقط (أُزيل البناء الليلي التلقائي)
 on:
-  schedule:
-    # schedule build every night
-    - cron: "0 0 * * *"
   workflow_dispatch:
 
 jobs:
   run-flutter-nightly-build:
+    # منيب: صلاحية الكتابة لازمة لنشر الملفات في الإصدار nightly
+    permissions:
+      contents: write
     uses: ./.github/workflows/flutter-build.yml
     secrets: inherit
     with:
